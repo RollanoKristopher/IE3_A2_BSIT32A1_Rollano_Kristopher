@@ -1,82 +1,80 @@
-﻿using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
+using IE3_P1.DTO.Students;
+using IE3_P1.Repositories;
+using System.Collections.Generic;
+using System.Threading.Tasks;
 
 namespace IE3_P1.Controllers
 {
-    public class StudentsController : Controller
+    [ApiController]
+    [Route("api/[controller]")]
+    public class StudentsController : ControllerBase
     {
-        // GET: StudentsController
-        public ActionResult Index()
+        private readonly IStudentsRepository _repository;
+
+        public StudentsController(IStudentsRepository repository)
         {
-            return View();
+            _repository = repository;
         }
 
-        // GET: StudentsController/Details/5
-        public ActionResult Details(int id)
+        // GET: api/students
+        [HttpGet]
+        public async Task<ActionResult<IEnumerable<StudentResponse>>> GetStudents()
         {
-            return View();
+            var students = await _repository.GetAllAsync();
+            return Ok(students);
         }
 
-        // GET: StudentsController/Create
-        public ActionResult Create()
-        {
-            return View();
-        }
-
-        // POST: StudentsController/Create
+        // POST: api/students
         [HttpPost]
-        [ValidateAntiForgeryToken]
-        public ActionResult Create(IFormCollection collection)
+        public async Task<ActionResult<CreateStudentResponse>> CreateStudent([FromBody] CreateStudentRequest request)
+        {
+            if (!ModelState.IsValid)
+                return BadRequest(ModelState);
+
+            var created = await _repository.CreateAsync(request);
+            return CreatedAtAction(nameof(GetStudentById), new { id = created.Id }, created);
+        }
+
+        // GET: api/students/{id}
+        [HttpGet("{id}")]
+        public async Task<ActionResult<StudentResponse>> GetStudentById(int id)
+        {
+            var student = await _repository.GetByIdAsync(id);
+            if (student == null) return NotFound();
+            return Ok(student);
+        }
+
+        // PUT: api/students/{id}
+        [HttpPut("{id}")]
+        public async Task<IActionResult> UpdateStudent(int id, [FromBody] UpdateStudentRequest request)
+        {
+            if (!ModelState.IsValid)
+                return BadRequest(ModelState);
+
+            try
+            {
+                await _repository.UpdateAsync(id, request);
+                return NoContent();
+            }
+            catch (KeyNotFoundException)
+            {
+                return NotFound();
+            }
+        }
+
+        // DELETE: api/students/{id}
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> DeleteStudent(int id)
         {
             try
             {
-                return RedirectToAction(nameof(Index));
+                await _repository.DeleteAsync(id);
+                return NoContent();
             }
-            catch
+            catch (KeyNotFoundException)
             {
-                return View();
-            }
-        }
-
-        // GET: StudentsController/Edit/5
-        public ActionResult Edit(int id)
-        {
-            return View();
-        }
-
-        // POST: StudentsController/Edit/5
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public ActionResult Edit(int id, IFormCollection collection)
-        {
-            try
-            {
-                return RedirectToAction(nameof(Index));
-            }
-            catch
-            {
-                return View();
-            }
-        }
-
-        // GET: StudentsController/Delete/5
-        public ActionResult Delete(int id)
-        {
-            return View();
-        }
-
-        // POST: StudentsController/Delete/5
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public ActionResult Delete(int id, IFormCollection collection)
-        {
-            try
-            {
-                return RedirectToAction(nameof(Index));
-            }
-            catch
-            {
-                return View();
+                return NotFound();
             }
         }
     }

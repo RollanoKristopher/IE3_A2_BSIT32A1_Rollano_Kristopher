@@ -1,10 +1,18 @@
 using Microsoft.EntityFrameworkCore;
 using IE3_P1.Data;
 using Microsoft.Extensions.FileProviders;
-
+using IE3_P1.Repositories;
 
 var builder = WebApplication.CreateBuilder(args);
 
+
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
+    });
+builder.Services.AddScoped<ISubjectsRepository, SubjectsRepository>();
+builder.Services.AddScoped<IStudentsRepository, StudentsRepository>();
 // Add services to the container.
 builder.Services.AddDbContext<SqliteDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
